@@ -1,9 +1,96 @@
-import React from "react";
-import { UserCircle, FileText, BarChart3, Settings, LogOut } from "lucide-react";
+import React, { useContext,useEffect,useState } from "react";
+import { UserCircle, FileText, BarChart3, Settings, LogOut, Languages } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import { UserContext } from "../context/UserContext.jsx";
+import axiosInstance from "../utils/axiosInstance.js";
+import { API_PATHS } from "../utils/apiPath.js";
+import { toast } from "react-hot-toast";
 
-export default function Dashboard() {
+
+export default function Dashboard({activeMenu, children}) {
   const navigate = useNavigate();
+  const [openCreateModal, setOpenCreateModal] = useState(false);
+  const [allResumes, setAllResumes] = useState([]);
+  const { user } = useContext(UserContext);
+  const [loading, setLoading] = useState(false);
+  const [resumeToDelete, setResumeToDelete] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  //calculate completion percentage for resume
+
+  const calculateCompletion = (resume) => {
+    let completedFields = 0;
+    const totalFields = 0;
+
+    //profile info
+    totalFields += 3;
+    if (resume.fullName) completedFields++;
+    if (resume.designation) completedFields++;
+    if (resume.summary) completedFields++;
+
+    //contact info
+    totalFields += 3;
+    if (resume.phone) completedFields++;
+    if (resume.email) completedFields++;
+
+    //work experience
+    resume.workExperience?.forEach((exp) => {
+      totalFields += 5;
+      if (exp.company) completedFields++;
+      if (exp.role) completedFields++;
+      if (exp.startDate) completedFields++;
+      if (exp.endDate) completedFields++;
+      if (exp.description) completedFields++;
+    });
+    //education
+    resume.education?.forEach((edu) => {
+      totalFields += 4;
+      if (edu.institution) completedFields++;
+      if (edu.degree) completedFields++;
+      if (edu.startDate) completedFields++;
+      if (edu.endDate) completedFields++;
+    });
+
+    //skills
+    resume.skills?.forEach((skill) => {
+      totalFields += 2;
+      if (skill.name) completedFields++;
+      if (skill.progress) completedFields++;
+    });
+
+    //projects
+    resume.projects?.forEach((project) => {
+      totalFields += 4;
+      if (project.name) completedFields++;
+      if (project.description) completedFields++;
+      if (project.github) completedFields++;
+      if (project.liveDemo) completedFields++;
+    });
+
+    //certifications
+    resume.certifications?.forEach((cert) => {
+      totalFields += 3;
+      if (cert.name) completedFields++;
+      if (cert.issuer) completedFields++;
+      if (cert.year) completedFields++;
+    });
+
+    //languages
+    resume.languages?.forEach((lang) => {
+      totalFields += 2;
+      if (lang.name) completedFields++;
+      if (lang.progress) completedFields++;
+    });
+
+    //intrests
+    totalFields += (resume.interests ? resume.interests.length : 0);
+    completedFields += resume.interests ? resume.interests.filter(i => i).length : 0;
+
+    return math.round((completedFields / totalFields) * 100);
+  };  
+
+  //it will show if completed or failed it will do ++
 
   const stats = [
     { label: "Resumes Created", value: 12, icon: <FileText className="text-blue-500 w-6 h-6" /> },
@@ -11,37 +98,59 @@ export default function Dashboard() {
     { label: "Profile Strength", value: "92%", icon: <UserCircle className="text-orange-500 w-6 h-6" /> },
   ];
 
+  const fetchAllResumes = async () => {
+    try{
+       setLoading(true);
+       const resumeResponse = await axiosInstance.get(API_PATHS.RESUME.GET_ALL);
+       //add completion percentage to each resume
+       const resumesWithCompletion = resumeResponse.data.resumes.map((resume) => ({
+        ...resume,
+        completion: calculateCompletion(resume),
+       }));
+       setAllResumes(resumesWithCompletion);
+    }
+    catch (error) {
+      console.error("Error fetching resumes:", error);
+    }
+    finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { 
+    fetchAllResumes();
+  }, []);
+
+  const handleDeleteResume =async () => {
+    if(!resumeToDelete) return;
+
+    try{
+      await axiosInstance.delete(API_PATHS.RESUME.DELETE(resumeToDelete))
+      toast.success("Resume deleted successfully");
+      //refresh resume list
+      fetchAllResumes();
+      setShowDeleteConfirm(false);
+      setResumeToDelete(null);
+    }
+    catch (error) {
+      console.error("Error deleting resume:", error);
+      toast.error("Failed to delete resume. Please try again.");
+    }
+    finally {
+      setShowDeleteConfirm(false);
+      setResumeToDelete(null);
+    }
+  }
+
+  const handleDeleteClick = (id) => {
+    setResumeToDelete(id);
+    setShowDeleteConfirm(true);
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Top Navbar */}
-      <header className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-800">
-            My <span className="text-blue-500">Dashboard</span>
-          </h1>
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => navigate("/profile")}
-              className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-gray-700 text-sm font-medium"
-            >
-              <UserCircle size={18} /> Profile
-            </button>
-            <button
-              onClick={() => navigate("/settings")}
-              className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-gray-700 text-sm font-medium"
-            >
-              <Settings size={18} /> Settings
-            </button>
-            <button
-              onClick={() => navigate("/")}
-              className="flex items-center gap-2 bg-red-500 hover:bg-red-600 px-3 py-2 rounded-lg text-white text-sm font-medium"
-            >
-              <LogOut size={18} /> Logout
-            </button>
-          </div>
-        </div>
-      </header>
-
+     <Navbar activeMenu={activeMenu} />
+     {user && <div className="container mx-auto pt-4 pb-4">{children}</div>}
       {/* Main Content */}
       <main className="max-w-7xl mx-auto p-6">
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
@@ -63,8 +172,11 @@ export default function Dashboard() {
         <section className="mt-10 bg-white p-6 rounded-2xl shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-semibold text-gray-800">Your Resumes</h2>
+            <p>
+              {allResumes.length > 0 ? 'You have ' + allResumes.length + ' resumes' : 'No resumes created yet.'}
+            </p>
             <button
-              onClick={() => navigate("/create-resume")}
+              onClick={() => setOpenCreateModal(true)}
               className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium"
             >
               + Create Resume
@@ -83,6 +195,46 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
+
+          {/* Loading State */}
+          {loading && (
+            <div className="text-center text-gray-500 mt-4">Loading resumes...</div>
+          )}
+
+          {/* No Resumes State */}
+          {!loading && allResumes.length === 0 && (
+            <div className="text-center text-gray-500 mt-4">You have not created any resumes yet.</div>
+          )}
+
+          {/*Grid view */}
+          {!loading && allResumes.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {allResumes.map((resume) => (   
+                <div
+                  key={resume._id}
+                  className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition cursor-pointer"   
+                  onClick={() => navigate(`/resume/${resume._id}`)} 
+                  onDelete={()=>handleDeleteClick(resume._id)}
+                >
+                  <h3 className="text-lg font-semibold text-gray-800">
+                    {resume.fullName || "Untitled Resume"}
+                  </h3>
+                  <p className="text-gray-500 text-sm mt-1">
+                    Last Updated: {new Date(resume.updatedAt).toLocaleDateString()}
+                  </p>
+                  <div className="w-full bg-gray-200 rounded-full h-4 mt-3">    
+                    <div
+                      className="bg-blue-500 h-4 rounded-full"
+                      style={{ width: `${resume.completion}%` }}
+                    ></div> 
+                  </div>
+                  <p className="text-gray-600 text-sm mt-1">
+                    Completion: {resume.completion}%
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

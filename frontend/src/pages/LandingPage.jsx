@@ -1,15 +1,17 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useRef, useEffect } from 'react';
 import { Menu, X, Target, TrendingUp, BarChart3, Users, FileText, Award, Zap, User } from 'lucide-react';
 import Modal from '../components/Modal';
 import Login from '../components/Login.jsx';
 import SignUp from '../components/SignUp.jsx';
 import { useNavigate } from 'react-router-dom';
-import { UserContext } from '../context/UserContext.jsx'; // Import UserContext
-
+import { UserContext } from '../context/UserContext.jsx'; 
+import { ProfileCard } from '../components/Cards.jsx';
 function LandingPage({ initialModal }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  // FIXED: Use UserContext instead of local state
   const { user } = useContext(UserContext);
+  const [showProfile, setShowProfile] = useState(false);
+  const profileRef = useRef(null);
+
   const [openModal, setOpenModal] = useState(Boolean(initialModal));
   const [currentPage, setCurrentPage] = useState(initialModal || 'login'); // 'login' or 'signup'
 
@@ -18,6 +20,17 @@ function LandingPage({ initialModal }) {
       setCurrentPage(initialModal);
       setOpenModal(true);
     }
+    const handleClickOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfile(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+
   }, [initialModal]);
 
   const stats = [
@@ -64,21 +77,35 @@ function LandingPage({ initialModal }) {
             </div>
 
             {/* Desktop Menu */}
-            <div className="hidden md:flex items-center space-x-6 lg:space-x-10">
+            <div className="hidden md:flex items-center space-x-6 lg:space-x-10 relative">
               <a href="#create" className="text-sm lg:text-base text-gray-700 hover:text-gray-900 font-medium transition">Create Resume</a>
               <a href="#analyzer" className="text-sm lg:text-base text-gray-700 hover:text-gray-900 font-medium transition">Analyzer</a>
               <a href="#jobs" className="text-sm lg:text-base text-gray-700 hover:text-gray-900 font-medium transition">Apply Jobs</a>
+
               {user ? (
-                <button className="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition">
-                  <User className="w-5 h-5 text-gray-700" />
-                  <span className="text-sm font-medium text-gray-700">{user.name || user.email}</span>
-                </button>
+                <div className="relative" ref={profileRef}>
+                  <button
+                    onClick={() => setShowProfile((prev) => !prev)}
+                    className="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition"
+                  >
+                    <User className="w-5 h-5 text-gray-700" />
+                    <span className="text-sm font-medium text-gray-700">
+                      {user.name || user.email}
+                    </span>
+                  </button>
+
+                  {showProfile && (
+                    <div className="absolute right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg w-56 z-50">
+                      <ProfileCard user={user} onLogout={logout} />
+                    </div>
+                  )}
+                </div>
               ) : (
-                <button 
-                  className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition text-sm lg:text-base font-medium" 
+                <button
+                  className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition text-sm lg:text-base font-medium"
                   onClick={() => {
                     setOpenModal(true);
-                    setCurrentPage('login');
+                    setCurrentPage("login");
                   }}
                 >
                   Login
