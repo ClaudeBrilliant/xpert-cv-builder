@@ -3,7 +3,7 @@ import axiosInstance from "../utils/axiosInstance";
 import { API_PATHS } from "../utils/apiPath";
 import { UserContext } from "../context/UserContext";
 
-const CreateResumeForm = () => {
+const CreateResumeForm = ({ onSuccess }) => {
   const { user } = useContext(UserContext);
 
   const [formData, setFormData] = useState({
@@ -65,6 +65,13 @@ const CreateResumeForm = () => {
         education: "",
         skills: "",
       });
+      
+      // Call onSuccess callback if provided (e.g., to close modal and refresh list)
+      if (onSuccess) {
+        setTimeout(() => {
+          onSuccess();
+        }, 1000);
+      }
     } catch (error) {
       setServerError(error.response?.data?.message || "Failed to create resume.");
     } finally {

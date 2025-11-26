@@ -25,7 +25,7 @@ export const ProfileCard = () => {
           {/* Decorative circles */}
           <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-2xl"></div>
           <div className="absolute bottom-2 left-6 w-16 h-16 bg-white/10 rounded-full blur-xl"></div>
-          
+
           {/* Profile Image */}
           {user.profileImg ? (
             <img
@@ -150,10 +150,32 @@ const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
         </button>
       </div>
 
-      {/*updatedAt*/}
+      {/* Updated At */}
+      <p className="text-gray-500 text-sm mt-1 flex items-center gap-1">
+        <FileText className="w-4 h-4 text-blue-500" />
+        Updated At:{" "}
+        {resume.updatedAt
+          ? new Date(resume.updatedAt).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })
+          : "N/A"}
+      </p>
 
+      {/* Deleted At (optional) */}
+      {resume.deletedAt && (
+        <p className="text-red-500 text-sm mt-1 flex items-center gap-1">
+          <Trash2 className="w-4 h-4 text-red-500" />
+          Deleted At:{" "}
+          {new Date(resume.deletedAt).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })}
+        </p>
+      )}
 
-      {/*deletedAt*/}
 
       {/* Completion Progress */}
       <div className="w-full bg-gray-200 rounded-full h-4 mt-4">

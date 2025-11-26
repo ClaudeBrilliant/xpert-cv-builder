@@ -8,7 +8,7 @@ import { UserContext } from '../context/UserContext.jsx';
 import { ProfileCard } from '../components/Cards.jsx';
 function LandingPage({ initialModal }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user } = useContext(UserContext);
+  const { user, logout } = useContext(UserContext);
   const [showProfile, setShowProfile] = useState(false);
   const profileRef = useRef(null);
 
@@ -96,7 +96,7 @@ function LandingPage({ initialModal }) {
 
                   {showProfile && (
                     <div className="absolute right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg w-56 z-50">
-                      <ProfileCard user={user} onLogout={logout} />
+                      <ProfileCard />
                     </div>
                   )}
                 </div>

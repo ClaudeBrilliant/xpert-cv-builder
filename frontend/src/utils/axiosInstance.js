@@ -32,8 +32,8 @@ axiosInstance.interceptors.response.use(
       localStorage.removeItem('token');
       window.location.href = '/login';
     }
-    else if (error.response.status === 500) {
-        console.error("Server error:", error.response.data.message || error.message);
+    else if (error.response?.status === 500) {
+        console.error("Server error:", error.response.data?.message || error.message);
     }
     else if (error.code === 'ECONNABORTED') {
         console.error("Request timed out. Please try again.");

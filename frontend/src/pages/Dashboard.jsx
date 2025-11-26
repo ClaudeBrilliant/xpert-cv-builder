@@ -1,11 +1,13 @@
 import React, { useContext,useEffect,useState } from "react";
-import { UserCircle, FileText, BarChart3, Settings, LogOut, Languages } from "lucide-react";
+import { UserCircle, FileText, BarChart3, Settings, LogOut, Languages, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { UserContext } from "../context/UserContext.jsx";
 import axiosInstance from "../utils/axiosInstance.js";
 import { API_PATHS } from "../utils/apiPath.js";
 import { toast } from "react-hot-toast";
+import Modal from "../components/Modal.jsx";
+import CreateResumeForm from "../components/CreateResumeForm.jsx";
 
 
 export default function Dashboard({activeMenu, children}) {
@@ -21,7 +23,7 @@ export default function Dashboard({activeMenu, children}) {
 
   const calculateCompletion = (resume) => {
     let completedFields = 0;
-    const totalFields = 0;
+    let totalFields = 0;
 
     //profile info
     totalFields += 3;
@@ -87,7 +89,7 @@ export default function Dashboard({activeMenu, children}) {
     totalFields += (resume.interests ? resume.interests.length : 0);
     completedFields += resume.interests ? resume.interests.filter(i => i).length : 0;
 
-    return math.round((completedFields / totalFields) * 100);
+    return Math.round((completedFields / totalFields) * 100);
   };  
 
   //it will show if completed or failed it will do ++
@@ -183,19 +185,6 @@ export default function Dashboard({activeMenu, children}) {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3].map((resume) => (
-              <div
-                key={resume}
-                className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition cursor-pointer"
-                onClick={() => navigate(`/resume/${resume}`)}
-              >
-                <h3 className="text-lg font-semibold text-gray-800">Resume {resume}</h3>
-                <p className="text-gray-500 text-sm mt-1">Updated 2 days ago</p>
-              </div>
-            ))}
-          </div>
-
           {/* Loading State */}
           {loading && (
             <div className="text-center text-gray-500 mt-4">Loading resumes...</div>
@@ -212,31 +201,92 @@ export default function Dashboard({activeMenu, children}) {
               {allResumes.map((resume) => (   
                 <div
                   key={resume._id}
-                  className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition cursor-pointer"   
-                  onClick={() => navigate(`/resume/${resume._id}`)} 
-                  onDelete={()=>handleDeleteClick(resume._id)}
+                  className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition relative"
                 >
-                  <h3 className="text-lg font-semibold text-gray-800">
-                    {resume.fullName || "Untitled Resume"}
-                  </h3>
-                  <p className="text-gray-500 text-sm mt-1">
-                    Last Updated: {new Date(resume.updatedAt).toLocaleDateString()}
-                  </p>
-                  <div className="w-full bg-gray-200 rounded-full h-4 mt-3">    
-                    <div
-                      className="bg-blue-500 h-4 rounded-full"
-                      style={{ width: `${resume.completion}%` }}
-                    ></div> 
+                  <div
+                    className="cursor-pointer"
+                    onClick={() => navigate(`/resume/${resume._id}`)} 
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-lg font-semibold text-gray-800">
+                        {resume.fullName || "Untitled Resume"}
+                      </h3>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteClick(resume._id);
+                        }}
+                        className="text-red-500 hover:text-red-700 p-1"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <p className="text-gray-500 text-sm mt-1">
+                      Last Updated: {new Date(resume.updatedAt).toLocaleDateString()}
+                    </p>
+                    <div className="w-full bg-gray-200 rounded-full h-4 mt-3">    
+                      <div
+                        className="bg-blue-500 h-4 rounded-full"
+                        style={{ width: `${resume.completion}%` }}
+                      ></div> 
+                    </div>
+                    <p className="text-gray-600 text-sm mt-1">
+                      Completion: {resume.completion}%
+                    </p>
                   </div>
-                  <p className="text-gray-600 text-sm mt-1">
-                    Completion: {resume.completion}%
-                  </p>
                 </div>
               ))}
             </div>
           )}
         </section>
       </main>
+
+      {/* Create Resume Modal */}
+      <Modal 
+        isOpen={openCreateModal} 
+        onClose={() => setOpenCreateModal(false)}
+        title="Create New Resume"
+        size="2xl"
+      >
+        <CreateResumeForm 
+          onSuccess={() => {
+            setOpenCreateModal(false);
+            fetchAllResumes();
+          }}
+        />
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal 
+        isOpen={showDeleteConfirm} 
+        onClose={() => {
+          setShowDeleteConfirm(false);
+          setResumeToDelete(null);
+        }}
+        title="Delete Resume"
+        size="md"
+      >
+        <div className="p-4">
+          <p className="text-gray-700 mb-4">Are you sure you want to delete this resume? This action cannot be undone.</p>
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={() => {
+                setShowDeleteConfirm(false);
+                setResumeToDelete(null);
+              }}
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleDeleteResume}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
