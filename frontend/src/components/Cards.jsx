@@ -117,77 +117,132 @@ export const ProfileCard = () => {
   );
 };
 
-import { FileText, Trash2 } from "lucide-react";
+import { FileText, Trash2, Calendar, TrendingUp } from "lucide-react";
 
 const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
+  const handleDelete = (e) => {
+    e.stopPropagation();
+    onDelete(resume);
+  };
+
+  const generateDesign = () => {
+    const colors = [
+      { bg: "from-purple-500 to-pink-500", ring: "ring-purple-200" },
+      { bg: "from-blue-500 to-cyan-500", ring: "ring-blue-200" },
+      { bg: "from-green-500 to-emerald-500", ring: "ring-green-200" },
+      { bg: "from-orange-500 to-red-500", ring: "ring-orange-200" },
+      { bg: "from-indigo-500 to-purple-500", ring: "ring-indigo-200" },
+      { bg: "from-pink-500 to-rose-500", ring: "ring-pink-200" },
+    ];
+    return colors[Math.floor(Math.random() * colors.length)];
+  };
+
+  const designColor = generateDesign();
+  const completion = resume.completion || 0;
+  
+  const getCompletionStatus = () => {
+    if (completion >= 80) return { text: "Excellent", color: "text-green-600" };
+    if (completion >= 60) return { text: "Good", color: "text-blue-600" };
+    if (completion >= 40) return { text: "Fair", color: "text-yellow-600" };
+    return { text: "Needs Work", color: "text-red-600" };
+  };
+
+  const status = getCompletionStatus();
+
   return (
     <div
-      className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition cursor-pointer relative bg-white"
+      className="group relative overflow-hidden bg-white border border-gray-200 rounded-2xl hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 cursor-pointer"
       onClick={onClick}
     >
-      {/* Title */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800">
-            {resume.fullName || "Untitled Resume"}
-          </h3>
+      {/* Gradient Header */}
+      <div className={`h-24 sm:h-28 bg-gradient-to-br ${designColor.bg} relative`}>
+        <div className="absolute inset-0 bg-black/10"></div>
+        
+        {/* Delete Button - Top Right */}
+        <button
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 bg-white/90 backdrop-blur-sm text-red-500 hover:text-white hover:bg-red-500 p-2 sm:p-2.5 rounded-xl transition-all duration-200 shadow-lg hover:scale-110 z-10"
+          onClick={handleDelete}
+          aria-label="Delete resume"
+        >
+          <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+        </button>
 
-          <p className="text-gray-500 text-sm mt-1 flex items-center gap-1">
-            <FileText className="w-4 h-4 text-blue-500" />
-            Last Updated: {new Date(resume.updatedAt).toLocaleDateString()}
+        {/* Completion Badge - Top Left */}
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl shadow-lg">
+          <p className={`text-xs sm:text-sm font-bold ${status.color}`}>
+            {completion}% Complete
           </p>
         </div>
-
-        {/* Delete Button */}
-        <button
-          className="text-red-500 hover:text-red-700 p-1"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(resume);
-          }}
-        >
-          <Trash2 className="w-5 h-5" />
-        </button>
       </div>
 
-      {/* Updated At */}
-      <p className="text-gray-500 text-sm mt-1 flex items-center gap-1">
-        <FileText className="w-4 h-4 text-blue-500" />
-        Updated At:{" "}
-        {resume.updatedAt
-          ? new Date(resume.updatedAt).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })
-          : "N/A"}
-      </p>
+      {/* Content Section */}
+      <div className="p-4 sm:p-6 space-y-4">
+        {/* Title & Icon */}
+        <div className="flex items-start gap-3">
+          <div className={`p-2.5 sm:p-3 bg-gradient-to-br ${designColor.bg} rounded-xl shadow-md flex-shrink-0`}>
+            <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-gray-900 truncate">
+              {resume.fullName || "Untitled Resume"}
+            </h3>
+            <p className={`text-xs sm:text-sm font-medium mt-0.5 ${status.color}`}>
+              {status.text}
+            </p>
+          </div>
+        </div>
 
-      {/* Deleted At (optional) */}
-      {resume.deletedAt && (
-        <p className="text-red-500 text-sm mt-1 flex items-center gap-1">
-          <Trash2 className="w-4 h-4 text-red-500" />
-          Deleted At:{" "}
-          {new Date(resume.deletedAt).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
-        </p>
-      )}
+        {/* Date Info */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-gray-600">
+            <Calendar className="w-4 h-4 flex-shrink-0" />
+            <p className="text-xs sm:text-sm">
+              Updated: {new Date(resume.updatedAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </p>
+          </div>
 
+          {resume.deletedAt && (
+            <div className="flex items-center gap-2 text-red-500 bg-red-50 p-2 rounded-lg">
+              <Trash2 className="w-4 h-4 flex-shrink-0" />
+              <p className="text-xs sm:text-sm">
+                Deleted: {new Date(resume.deletedAt).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </p>
+            </div>
+          )}
+        </div>
 
-      {/* Completion Progress */}
-      <div className="w-full bg-gray-200 rounded-full h-4 mt-4">
-        <div
-          className="bg-blue-500 h-4 rounded-full transition-all"
-          style={{ width: `${resume.completion}%` }}
-        ></div>
+        {/* Progress Bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs sm:text-sm">
+            <span className="text-gray-600 font-medium flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              Progress
+            </span>
+            <span className="font-bold text-gray-900">{completion}%</span>
+          </div>
+          
+          <div className="relative w-full h-3 sm:h-4 bg-gray-100 rounded-full overflow-hidden shadow-inner">
+            <div
+              className={`h-full bg-gradient-to-r ${designColor.bg} rounded-full transition-all duration-500 ease-out relative overflow-hidden`}
+              style={{ width: `${completion}%` }}
+            >
+              {/* Animated shine effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <p className="text-gray-600 text-sm mt-2">
-        Completion: <span className="font-semibold">{resume.completion}%</span>
-      </p>
+      {/* Hover Effect Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"></div>
     </div>
   );
 };
