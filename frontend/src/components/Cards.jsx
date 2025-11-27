@@ -182,7 +182,7 @@ const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-gray-900 truncate">
-              {resume.fullName || "Untitled Resume"}
+              {resume.profileInfo?.fullName || resume.fullName || resume.title || "Untitled Resume"}
             </h3>
             <p className={`text-xs sm:text-sm font-medium mt-0.5 ${status.color}`}>
               {status.text}
@@ -195,7 +195,7 @@ const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
           <div className="flex items-center gap-2 text-gray-600">
             <Calendar className="w-4 h-4 flex-shrink-0" />
             <p className="text-xs sm:text-sm">
-              Updated: {new Date(resume.updatedAt).toLocaleDateString("en-US", {
+              Updated: {new Date(resume.updatedAt || resume.updated_at).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
@@ -246,3 +246,4 @@ const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
 };
 
 export default ResumeSummaryCard;
+export { ResumeSummaryCard };

@@ -60,7 +60,7 @@ export const getResume = async (req, res) => {
     const resumes = await Resume.find({ userId: req.user._id }).sort({
       updated_at: -1,
     });
-    res.status(200).json(resumes);
+    res.status(200).json({ resumes });
   } catch (error) {
     res.status(500).json({
       message: 'Failed to fetch resumes',

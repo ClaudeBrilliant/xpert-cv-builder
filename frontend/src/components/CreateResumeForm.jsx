@@ -7,6 +7,7 @@ import {
   User, Mail, Phone, MapPin, FileText, Briefcase, 
   GraduationCap, Award, CheckCircle, AlertCircle, Loader 
 } from "lucide-react";
+import AIAssistant from "./AIAssistant";
 
 const CreateResumeForm = ({ onSuccess }) => {
   const { user } = useContext(UserContext);
@@ -37,6 +38,35 @@ const CreateResumeForm = ({ onSuccess }) => {
     }
   };
 
+  // Handle AI-generated content
+  const handleAIContent = (content, field) => {
+    if (typeof content === 'string') {
+      // Single field enhancement
+      setFormData((prev) => ({ ...prev, [field]: content }));
+    } else if (typeof content === 'object') {
+      // Full resume generation
+      if (content.summary) setFormData((prev) => ({ ...prev, summary: content.summary }));
+      if (content.workExperience) {
+        const experienceText = content.workExperience.map(exp => 
+          `${exp.role || ''} - ${exp.company || ''}\nDuration: ${exp.startDate || ''} - ${exp.endDate || ''}\n${exp.description || ''}`
+        ).join('\n\n');
+        setFormData((prev) => ({ ...prev, experience: experienceText }));
+      }
+      if (content.education) {
+        const educationText = content.education.map(edu => 
+          `${edu.degree || ''} - ${edu.institution || ''}\n${edu.startDate || ''} - ${edu.endDate || ''}`
+        ).join('\n\n');
+        setFormData((prev) => ({ ...prev, education: educationText }));
+      }
+      if (content.skills) {
+        const skillsText = Array.isArray(content.skills) 
+          ? content.skills.join(', ') 
+          : content.skills;
+        setFormData((prev) => ({ ...prev, skills: skillsText }));
+      }
+    }
+  };
+
   const validate = () => {
     const newErrors = {};
 
@@ -64,13 +94,54 @@ const CreateResumeForm = ({ onSuccess }) => {
     setLoading(true);
 
     try {
-      const response = await axiosInstance.post(API_PATHS.RESUME.CREATE, {
+      // Transform flat form data to backend's nested structure
+      const resumeData = {
         title,
-        ...formData
-      });
-       
+        profileInfo: {
+          fullName: formData.fullName,
+          designation: '',
+          summary: formData.summary,
+        },
+        contactInfo: {
+          email: formData.email,
+          phone: formData.phone,
+          location: formData.address,
+        },
+        // Parse work experience from text
+        workExperience: formData.experience ? formData.experience.split('\n\n').map(exp => {
+          const lines = exp.split('\n');
+          return {
+            company: '',
+            role: lines[0] || '',
+            startDate: '',
+            endDate: '',
+            description: lines.slice(1).join('\n') || '',
+          };
+        }) : [],
+        // Parse education from text
+        education: formData.education ? formData.education.split('\n\n').map(edu => {
+          const lines = edu.split('\n');
+          return {
+            institution: lines[1] || '',
+            degree: lines[0] || '',
+            startDate: '',
+            endDate: '',
+          };
+        }) : [],
+        // Parse skills from comma-separated string
+        skills: formData.skills ? formData.skills.split(',').map(skill => ({
+          name: skill.trim(),
+          progress: 0,
+        })).filter(s => s.name) : [],
+        projects: [],
+        certifications: [],
+        languages: [],
+        interests: [],
+      };
+
+      const response = await axiosInstance.post(API_PATHS.RESUME.CREATE, resumeData);
+        
       if (response.status === 201) {
-        const { resumeId } = response.data;
         navigate(`/resume/${response.data?._id}`);
       }
 
@@ -104,8 +175,16 @@ const CreateResumeForm = ({ onSuccess }) => {
     <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       {/* Header Section */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-6 text-white">
-        <h2 className="text-3xl font-bold mb-2">Create Your Resume</h2>
-        <p className="text-blue-100">Build a professional resume in minutes. You can customize it later.</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold mb-2">Create Your Resume</h2>
+            <p className="text-blue-100">Build a professional resume in minutes. You can customize it later.</p>
+          </div>
+          <AIAssistant 
+            onContentGenerated={(content) => handleAIContent(content, 'all')}
+            context={{ fullName: formData.fullName, email: formData.email }}
+          />
+        </div>
       </div>
 
       <div className="p-8">
@@ -242,10 +321,18 @@ const CreateResumeForm = ({ onSuccess }) => {
 
           {/* Professional Summary */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-              <FileText size={20} className="text-blue-600" />
-              Professional Summary *
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                <FileText size={20} className="text-blue-600" />
+                Professional Summary *
+              </h3>
+              <AIAssistant 
+                onContentGenerated={(content) => handleAIContent(content, 'summary')}
+                currentContent={formData.summary}
+                contentType="summary"
+                context={`Job Title: ${title || 'Not specified'}`}
+              />
+            </div>
             <textarea
               name="summary"
               value={formData.summary}
@@ -266,10 +353,17 @@ const CreateResumeForm = ({ onSuccess }) => {
 
           {/* Work Experience */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-              <Briefcase size={20} className="text-blue-600" />
-              Work Experience
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                <Briefcase size={20} className="text-blue-600" />
+                Work Experience
+              </h3>
+              <AIAssistant 
+                onContentGenerated={(content) => handleAIContent(content, 'experience')}
+                currentContent={formData.experience}
+                contentType="experience"
+              />
+            </div>
             <textarea
               name="experience"
               value={formData.experience}
@@ -282,10 +376,17 @@ const CreateResumeForm = ({ onSuccess }) => {
 
           {/* Education */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-              <GraduationCap size={20} className="text-blue-600" />
-              Education
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                <GraduationCap size={20} className="text-blue-600" />
+                Education
+              </h3>
+              <AIAssistant 
+                onContentGenerated={(content) => handleAIContent(content, 'education')}
+                currentContent={formData.education}
+                contentType="education"
+              />
+            </div>
             <textarea
               name="education"
               value={formData.education}
@@ -298,10 +399,17 @@ const CreateResumeForm = ({ onSuccess }) => {
 
           {/* Skills */}
           <div>
-            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-              <Award size={20} className="text-blue-600" />
-              Skills
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                <Award size={20} className="text-blue-600" />
+                Skills
+              </h3>
+              <AIAssistant 
+                onContentGenerated={(content) => handleAIContent(content, 'skills')}
+                currentContent={formData.skills}
+                contentType="skills"
+              />
+            </div>
             <textarea
               name="skills"
               value={formData.skills}

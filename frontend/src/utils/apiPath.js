@@ -19,5 +19,12 @@ export const API_PATHS = {
 
     IMAGE: {
         UPLOAD: '/api/auth/upload-image',
+    },
+
+    AI: {
+        GENERATE: '/api/ai/generate',
+        ENHANCE: '/api/ai/enhance',
+        SUGGESTIONS: '/api/ai/suggestions',
+        AUTOFILL: '/api/ai/autofill',
     }
 }

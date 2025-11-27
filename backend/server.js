@@ -4,6 +4,7 @@ import 'dotenv/config';
 import { connectDB } from './config/db.js';
 import userRoutes from './routes/userRoute.js';
 import resumeRoutes from './routes/resumeRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,6 +26,7 @@ app.use(express.json());
 
 app.use('/api/auth', userRoutes);
 app.use('/api/resume', resumeRoutes);
+app.use('/api/ai', aiRoutes);
 
 //make uploads folder static
 app.use('/uploads', express.static(path.join(__dirname, '/uploads'),{

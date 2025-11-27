@@ -8,8 +8,7 @@ import { API_PATHS } from "../utils/apiPath.js";
 import { toast } from "react-hot-toast";
 import Modal from "../components/Modal.jsx";
 import CreateResumeForm from "../components/CreateResumeForm.jsx";
-import ResumeSummaryCard from "../components/Cards.jsx";
-import moment from "moment";
+import { ResumeSummaryCard } from "../components/Cards.jsx";
 
 export default function Dashboard({ activeMenu, children }) {
   const navigate = useNavigate();
@@ -27,14 +26,14 @@ export default function Dashboard({ activeMenu, children }) {
 
     // Profile info
     totalFields += 3;
-    if (resume.fullName) completedFields++;
-    if (resume.designation) completedFields++;
-    if (resume.summary) completedFields++;
+    if (resume.profileInfo?.fullName || resume.fullName) completedFields++;
+    if (resume.profileInfo?.designation || resume.designation) completedFields++;
+    if (resume.profileInfo?.summary || resume.summary) completedFields++;
 
     // Contact info
     totalFields += 3;
-    if (resume.phone) completedFields++;
-    if (resume.email) completedFields++;
+    if (resume.contactInfo?.phone || resume.phone) completedFields++;
+    if (resume.contactInfo?.email || resume.email) completedFields++;
 
     // Work experience
     resume.workExperience?.forEach((exp) => {
@@ -65,16 +64,16 @@ export default function Dashboard({ activeMenu, children }) {
     // Projects
     resume.projects?.forEach((project) => {
       totalFields += 4;
-      if (project.name) completedFields++;
+      if (project.title || project.name) completedFields++;
       if (project.description) completedFields++;
-      if (project.github) completedFields++;
-      if (project.liveDemo) completedFields++;
+      if (project.githubLink || project.github) completedFields++;
+      if (project.liveDemoLink || project.liveDemo) completedFields++;
     });
 
     // Certifications
     resume.certifications?.forEach((cert) => {
       totalFields += 3;
-      if (cert.name) completedFields++;
+      if (cert.title || cert.name) completedFields++;
       if (cert.issuer) completedFields++;
       if (cert.year) completedFields++;
     });
@@ -117,18 +116,10 @@ export default function Dashboard({ activeMenu, children }) {
     try {
       setLoading(true);
       const resumeResponse = await axiosInstance.get(API_PATHS.RESUME.GET_ALL);
-      // Backend may return either an array or an object { resumes: [...] }
-      const payload = resumeResponse?.data;
-      const resumesArray = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.resumes)
-        ? payload.resumes
-        : [];
-
       // Add completion percentage to each resume
-      const resumesWithCompletion = resumesArray.map((resume) => ({
+      const resumesWithCompletion = resumeResponse.data.resumes.map((resume) => ({
         ...resume,
-        completion: calculateCompletion(resume) || 0,
+        completion: calculateCompletion(resume),
       }));
       setAllResumes(resumesWithCompletion);
     } catch (error) {

@@ -6,11 +6,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
     User, Mail, Phone, MapPin, FileText, Briefcase,
     GraduationCap, Award, CheckCircle, AlertCircle, Loader,
-    ArrowLeft, Save,
-    Download
+    ArrowLeft, Save, Download, Trash2, Palette
 } from "lucide-react";
 import ResizeObserver from "resize-observer-polyfill";
 import toast from "react-hot-toast";
+import AIAssistant from "./AIAssistant";
 
 const useResizeObserver = () => {
     const [size, setSize] = useState({ width: 0, height: 0 });
@@ -35,10 +35,11 @@ const useResizeObserver = () => {
     return [ref, size];
 };
 
-const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
+const EditResume = ({ onSuccess, resumeId: propResumeId }) => {
     const { user } = useContext(UserContext);
-    const { id: paramResumeId } = useParams();
-    const resumeId = propResumeId || paramResumeId;
+    const { resumeId: paramResumeId, id: paramId } = useParams();
+    const paramResumeIdFinal = paramResumeId || paramId;
+    const resumeId = propResumeId || paramResumeIdFinal;
     const navigate = useNavigate();
     const resumeDoownloadRef = useRef(null);
     const thumbnailRef = useRef(null);
@@ -200,6 +201,35 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
         }
     };
 
+    // Handle AI-generated content
+    const handleAIContent = (content, field) => {
+        if (typeof content === 'string') {
+            // Single field enhancement
+            setFormData((prev) => ({ ...prev, [field]: content }));
+        } else if (typeof content === 'object') {
+            // Full resume generation
+            if (content.summary) setFormData((prev) => ({ ...prev, summary: content.summary }));
+            if (content.workExperience) {
+                const experienceText = content.workExperience.map(exp => 
+                    `${exp.role || ''} - ${exp.company || ''}\nDuration: ${exp.startDate || ''} - ${exp.endDate || ''}\n${exp.description || ''}`
+                ).join('\n\n');
+                setFormData((prev) => ({ ...prev, experience: experienceText }));
+            }
+            if (content.education) {
+                const educationText = content.education.map(edu => 
+                    `${edu.degree || ''} - ${edu.institution || ''}\n${edu.startDate || ''} - ${edu.endDate || ''}`
+                ).join('\n\n');
+                setFormData((prev) => ({ ...prev, education: educationText }));
+            }
+            if (content.skills) {
+                const skillsText = Array.isArray(content.skills) 
+                    ? content.skills.join(', ') 
+                    : content.skills;
+                setFormData((prev) => ({ ...prev, skills: skillsText }));
+            }
+        }
+    };
+
     const validate = () => {
         const newErrors = {};
 
@@ -227,10 +257,52 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
         setLoading(true);
 
         try {
-            await axiosInstance.put(API_PATHS.RESUME.UPDATE(resumeId), {
+            // Transform flat form data to backend's nested structure
+            const resumeData = {
                 title,
-                ...formData,
-            });
+                profileInfo: {
+                    fullName: formData.fullName,
+                    designation: '',
+                    summary: formData.summary,
+                },
+                contactInfo: {
+                    email: formData.email,
+                    phone: formData.phone,
+                    location: formData.address,
+                },
+                // Parse work experience from text
+                workExperience: formData.experience ? formData.experience.split('\n\n').map(exp => {
+                    const lines = exp.split('\n');
+                    return {
+                        company: '',
+                        role: lines[0] || '',
+                        startDate: '',
+                        endDate: '',
+                        description: lines.slice(1).join('\n') || '',
+                    };
+                }) : formData.workExperience || [],
+                // Parse education from text
+                education: formData.education ? formData.education.split('\n\n').map(edu => {
+                    const lines = edu.split('\n');
+                    return {
+                        institution: lines[1] || '',
+                        degree: lines[0] || '',
+                        startDate: '',
+                        endDate: '',
+                    };
+                }) : formData.educationList || [],
+                // Parse skills from comma-separated string
+                skills: formData.skills ? formData.skills.split(',').map(skill => ({
+                    name: skill.trim(),
+                    progress: 0,
+                })).filter(s => s.name) : [],
+                projects: formData.projects || [],
+                certifications: formData.certifications || [],
+                languages: formData.languages || [],
+                interests: formData.interests || [],
+            };
+
+            await axiosInstance.put(API_PATHS.RESUME.UPDATE(resumeId), resumeData);
 
             setSuccessMsg("Resume updated successfully!");
 
@@ -281,8 +353,16 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
                     <ArrowLeft size={20} />
                     <span className="text-sm">Back to Dashboard</span>
                 </button>
-                <h2 className="text-3xl font-bold mb-2">Edit Your Resume</h2>
-                <p className="text-indigo-100">Update your resume details below</p>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h2 className="text-3xl font-bold mb-2">Edit Your Resume</h2>
+                        <p className="text-indigo-100">Update your resume details below</p>
+                    </div>
+                    <AIAssistant 
+                        onContentGenerated={(content) => handleAIContent(content, 'all')}
+                        context={{ fullName: formData.fullName, email: formData.email }}
+                    />
+                </div>
             </div>
 
             <div className="p-8">
@@ -414,10 +494,18 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
 
                     {/* Professional Summary */}
                     <div>
-                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-                            <FileText size={20} className="text-indigo-600" />
-                            Professional Summary *
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                                <FileText size={20} className="text-indigo-600" />
+                                Professional Summary *
+                            </h3>
+                            <AIAssistant 
+                                onContentGenerated={(content) => handleAIContent(content, 'summary')}
+                                currentContent={formData.summary}
+                                contentType="summary"
+                                context={`Job Title: ${title || 'Not specified'}`}
+                            />
+                        </div>
                         <textarea
                             name="summary"
                             value={formData.summary}
@@ -437,10 +525,17 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
 
                     {/* Work Experience */}
                     <div>
-                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-                            <Briefcase size={20} className="text-indigo-600" />
-                            Work Experience
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                                <Briefcase size={20} className="text-indigo-600" />
+                                Work Experience
+                            </h3>
+                            <AIAssistant 
+                                onContentGenerated={(content) => handleAIContent(content, 'experience')}
+                                currentContent={formData.experience}
+                                contentType="experience"
+                            />
+                        </div>
                         <textarea
                             name="experience"
                             value={formData.experience}
@@ -453,10 +548,17 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
 
                     {/* Education */}
                     <div>
-                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-                            <GraduationCap size={20} className="text-indigo-600" />
-                            Education
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                                <GraduationCap size={20} className="text-indigo-600" />
+                                Education
+                            </h3>
+                            <AIAssistant 
+                                onContentGenerated={(content) => handleAIContent(content, 'education')}
+                                currentContent={formData.education}
+                                contentType="education"
+                            />
+                        </div>
                         <textarea
                             name="education"
                             value={formData.education}
@@ -469,10 +571,17 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
 
                     {/* Skills */}
                     <div>
-                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200 mb-4">
-                            <Award size={20} className="text-indigo-600" />
-                            Skills
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 pb-2 border-b-2 border-gray-200">
+                                <Award size={20} className="text-indigo-600" />
+                                Skills
+                            </h3>
+                            <AIAssistant 
+                                onContentGenerated={(content) => handleAIContent(content, 'skills')}
+                                currentContent={formData.skills}
+                                contentType="skills"
+                            />
+                        </div>
                         <textarea
                             name="skills"
                             value={formData.skills}
@@ -512,19 +621,42 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
                         </button>
                     </div>
                 </form>
-                <div className="flex flex-wrap items-center gap-3">
-                    <button onClick={() => setOpenThemeSelector(true)} className="flex items-center gap-2">
-                        <Pallet size={16}></Pallet>
-                        <span className="text-sm">Theme</span>
+                <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-gray-200">
+                    <button 
+                        onClick={() => setOpenThemeSelector(true)} 
+                        className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                        <Palette size={16} className="text-indigo-600" />
+                        <span className="text-sm text-gray-700">Theme</span>
                     </button>
 
-                    <button onClick={handleDeleteResume} disabled={isLoading}>
-                        <Trash2 size={16} className="text-red-600"></Trash2>
-                        <span className="text-sm text-red-600">Delete</span>
-
+                    <button 
+                        onClick={async () => {
+                            if (window.confirm('Are you sure you want to delete this resume?')) {
+                                try {
+                                    setIsLoading(true);
+                                    await axiosInstance.delete(API_PATHS.RESUME.DELETE(resumeId));
+                                    toast.success('Resume deleted successfully');
+                                    navigate('/dashboard');
+                                } catch (error) {
+                                    toast.error('Failed to delete resume');
+                                    console.error(error);
+                                } finally {
+                                    setIsLoading(false);
+                                }
+                            }
+                        }} 
+                        disabled={isLoading}
+                        className="flex items-center gap-2 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+                    >
+                        <Trash2 size={16} />
+                        <span className="text-sm">Delete</span>
                     </button>
-                    <button onClick={setOpenPreviewModel(true)}>
-                        <Download size={16}></Download>
+                    <button 
+                        onClick={() => setOpenPreviewModel(true)}
+                        className="flex items-center gap-2 px-4 py-2 border border-indigo-300 text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors"
+                    >
+                        <Download size={16} />
                         <span className="text-sm">Preview</span>
                     </button>
                 </div>
@@ -533,4 +665,4 @@ const EditResumeForm = ({ onSuccess, resumeId: propResumeId }) => {
     );
 };
 
-export default EditResumeForm;
+export default EditResume;
