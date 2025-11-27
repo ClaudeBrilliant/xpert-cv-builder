@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserContext } from '../context/UserContext.jsx';
-import { LogOut, Mail, Briefcase, MapPin, Calendar, Award } from 'lucide-react';
+import { LogOut, Mail, Briefcase, MapPin, Calendar, Award, FileText, Trash2, TrendingUp } from 'lucide-react';
 
 export const ProfileCard = () => {
   const navigate = useNavigate();
@@ -116,8 +116,6 @@ export const ProfileCard = () => {
     )
   );
 };
-
-import { FileText, Trash2, Calendar, TrendingUp } from "lucide-react";
 
 const ResumeSummaryCard = ({ resume, onClick, onDelete }) => {
   const handleDelete = (e) => {

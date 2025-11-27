@@ -4,6 +4,8 @@ import LandingPage from './pages/LandingPage.jsx'
 import UserProvider from './context/UserContext.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import { Toaster } from 'react-hot-toast'
+import { Edit } from 'lucide-react'
+import EditResume from './components/EditResume.jsx'
 
 const App = () => {
   return (
@@ -13,8 +15,17 @@ const App = () => {
           <Route path='/' element={<LandingPage />} />
           <Route path='/dashboard' element={<Dashboard />} />
           <Route path='/login' element={<LandingPage initialModal="login" />} />
+          <Route path='/resume/:resumeId' element={<EditResume />} />
         </Routes>
-        <Toaster position="top-right" />
+        <Toaster
+          toastOptions={{
+            style: {
+              fontSize: "13px",
+            },
+          }}
+          position="top-right"
+        />
+
       </UserProvider>
     </div>
   )

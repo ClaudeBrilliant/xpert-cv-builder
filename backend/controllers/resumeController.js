@@ -38,7 +38,7 @@ export const createResume = async (req, res) => {
     };
 
     const newResume = await Resume.create({
-      userId: req.user.id,
+      userId: req.user?._id,
       title,
       ...defaultResumeData,
       ...req.body,
@@ -46,18 +46,19 @@ export const createResume = async (req, res) => {
 
     res.status(201).json(newResume);
   } catch (error) {
-    res.status(500).json({
-      message: 'Failed to create resume',
-      error: error.message,
-    });
+    console.error('Error in createResume:', error);
+    const payload = { message: 'Failed to create resume', error: error.message };
+    if (process.env.NODE_ENV !== 'production') payload.stack = error.stack;
+    res.status(500).json(payload);
   }
 };
 
 // Get all resumes for user
 export const getResume = async (req, res) => {
   try {
-    const resumes = await Resume.find({ userId: req.user.id }).sort({
-      updatedAt: -1,
+    // schema timestamps use `updated_at` (see model) so sort by that field
+    const resumes = await Resume.find({ userId: req.user._id }).sort({
+      updated_at: -1,
     });
     res.status(200).json(resumes);
   } catch (error) {

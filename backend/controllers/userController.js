@@ -81,9 +81,10 @@ export const loginUser = async (req, res) => {
 
 export const getUserProfile = async (req, res) => {
     try {
-        const user =  await user.findById(req.user.id).select("-password");
-        if (user) {
-            res.status(200).json(user);
+        // Ensure we use the imported User model (capitalized) and the correct id
+        const foundUser = await User.findById(req.user?._id || req.user?.id).select("-password");
+        if (foundUser) {
+            res.status(200).json(foundUser);
         } else {
             res.status(404).json({ message: "User not found" });
         }

@@ -8,7 +8,7 @@ import { API_PATHS } from "../utils/apiPath.js";
 import { toast } from "react-hot-toast";
 import Modal from "../components/Modal.jsx";
 import CreateResumeForm from "../components/CreateResumeForm.jsx";
-import ResumeSummaryCard from "../components/ResumeSummaryCard.jsx";
+import ResumeSummaryCard from "../components/Cards.jsx";
 import moment from "moment";
 
 export default function Dashboard({ activeMenu, children }) {
@@ -117,10 +117,18 @@ export default function Dashboard({ activeMenu, children }) {
     try {
       setLoading(true);
       const resumeResponse = await axiosInstance.get(API_PATHS.RESUME.GET_ALL);
+      // Backend may return either an array or an object { resumes: [...] }
+      const payload = resumeResponse?.data;
+      const resumesArray = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.resumes)
+        ? payload.resumes
+        : [];
+
       // Add completion percentage to each resume
-      const resumesWithCompletion = resumeResponse.data.resumes.map((resume) => ({
+      const resumesWithCompletion = resumesArray.map((resume) => ({
         ...resume,
-        completion: calculateCompletion(resume),
+        completion: calculateCompletion(resume) || 0,
       }));
       setAllResumes(resumesWithCompletion);
     } catch (error) {
